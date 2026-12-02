@@ -298,7 +298,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
           <div class="field">
             <span class="lab">Swing video</span>
             <div class="videorow" id="videoBox"></div>
-            <p class="hint">Up to 8 seconds, about one full swing. Film face-on or down the line so golfers can see your whole swing.</p>
+            <p class="hint">Up to 10 seconds, enough for your setup and one full swing. Film face-on or down the line so golfers can see your whole swing.</p>
           </div>
           <div class="two">
             <div class="field"><label for="pName">First name</label><input type="text" id="pName" maxlength="20"></div>
@@ -626,7 +626,7 @@ $("saveProfile").onclick=()=>{
 };
 $("previewProfile").onclick=()=>{readProfile(); openSheet(me(),false);};
 // ---------- My photos and swing video (kept on this device) ----------
-const MAX_PHOTOS=4, MAX_VIDEO_SEC=8, MAX_VIDEO_MB=300;
+const MAX_PHOTOS=4, MAX_VIDEO_SEC=10, MAX_VIDEO_MB=300;
 const mediaStore=(()=>{
   let dbp=null;
   const open=()=>dbp||(dbp=new Promise((res,rej)=>{ try{ const r=indexedDB.open("lone-swingers-media",1); r.onupgradeneeded=()=>r.result.createObjectStore("m"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);}catch(e){rej(e);} }));
