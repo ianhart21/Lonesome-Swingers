@@ -71,6 +71,8 @@ main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 .hcp small{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .hcp b{font-family:var(--f-num);font-size:22px;font-variant-numeric:tabular-nums}
 .tags{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.extlink{grid-column:1 / -1;justify-self:start;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;padding:3px 0}
+.extlink:hover{text-decoration:underline}
 .tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
 
 .actions{display:flex;justify-content:center;align-items:center;gap:22px;padding-block:14px 10px}
@@ -309,6 +311,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
             <div class="field"><label for="pTown">Town</label><input type="text" id="pTown" maxlength="30"></div>
           </div>
           <div class="field"><label for="pCourse">Home course</label><input type="text" id="pCourse" maxlength="40"></div>
+          <div class="field"><label for="pBirdies">18Birdies profile link (optional)</label><input type="url" id="pBirdies" inputmode="url" autocomplete="url" maxlength="300" placeholder="https://18birdies.com/…">
+            <p class="hint">Open your profile in the 18Birdies app, share it, and paste the link here. Golfers can tap it on your card to see your rounds and stats.</p></div>
           <div class="field"><label for="pStyle">How you like to play</label>
             <select id="pStyle"><option>Casual, just for fun</option><option>Friendly match, small stakes</option><option>Competitive, keep a real score</option></select></div>
           <div class="btnrow"><button class="btn" id="saveProfile">Save profile</button><button class="btn ghost" id="previewProfile">Preview my card</button></div>
@@ -467,7 +471,7 @@ function startSwing(canvas,g,label){
 }
 
 // ---------- Card ----------
-function me(){ const p=S.profile; return {id:0,name:p.name||"You",age:p.age||"",hcp:p.hcp===""?null:Number(p.hcp),mi:0,course:p.course||"Home course not set",town:p.town||"",tags:[p.style],hue:150,skin:"#D9A97F",tempo:1,photo:myPhotos[0],photos:myPhotos,video:myVideoURL,isMe:true}; }
+function me(){ const p=S.profile; return {id:0,name:p.name||"You",age:p.age||"",hcp:p.hcp===""?null:Number(p.hcp),mi:0,course:p.course||"Home course not set",town:p.town||"",tags:[p.style],hue:150,skin:"#D9A97F",tempo:1,photo:myPhotos[0],photos:myPhotos,video:myVideoURL,birdies:p.birdies||"",isMe:true}; }
 
 function buildCard(g,{interactive=false}={}){
   const el=document.createElement("article"); el.className="card";
@@ -483,6 +487,7 @@ function buildCard(g,{interactive=false}={}){
       <div class="hcp"><small>Handicap</small><b>${g.hcp==null||isNaN(g.hcp)?"—":fmtH(g.hcp)}</b></div>
       <div class="meta">${g.isMe?esc(g.town||"Your town"):`${g.mi} mi away · ${esc(g.town)}`} · ${esc(g.course)}</div>
       <div class="rates">${rateHTML(g)}</div>
+      ${g.birdies&&cleanBirdies(g.birdies)?`<a class="extlink" href="${esc(cleanBirdies(g.birdies))}" target="_blank" rel="noopener noreferrer">18Birdies profile ↗</a>`:""}
       <div class="tags">${g.tags.filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     </div>`;
   const slot=el.querySelector(".mslot"); let stop=null;
@@ -504,7 +509,7 @@ function buildCard(g,{interactive=false}={}){
     el.dataset.mode=mode;
   }
   el.querySelectorAll(".mtabs button").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();show(b.dataset.m);}));
-  el.querySelectorAll(".mtabs button").forEach(b=>b.addEventListener("pointerdown",e=>e.stopPropagation()));
+  el.querySelectorAll(".mtabs button,.extlink").forEach(b=>b.addEventListener("pointerdown",e=>e.stopPropagation()));
   show("photo");
   el._show=show; el._destroy=()=>{if(stop)stop();};
   return el;
@@ -611,17 +616,27 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>setTab(b.d
 
 // ---------- Profile ----------
 function fillProfile(){
-  const p=S.profile; $("pName").value=p.name; $("pAge").value=p.age; $("pHcp").value=p.hcp; $("pTown").value=p.town; $("pCourse").value=p.course; $("pStyle").value=p.style;
+  const p=S.profile; $("pName").value=p.name; $("pAge").value=p.age; $("pHcp").value=p.hcp; $("pTown").value=p.town; $("pCourse").value=p.course; $("pStyle").value=p.style; $("pBirdies").value=p.birdies||"";
   renderPhotoGrid(); renderVideoBox();
 }
+// Only links to 18Birdies are allowed, so a profile can't send golfers to other sites
+function cleanBirdies(v){
+  v=String(v||"").trim(); if(!v) return "";
+  if(!/^https?:\/\//i.test(v)) v="https://"+v;
+  try{ const u=new URL(v); if(!/^https?:$/.test(u.protocol)) return null;
+    const h=u.hostname.toLowerCase();
+    if(!(h==="18birdies.com"||h.endsWith(".18birdies.com")||h==="18birdies.app.link"||h==="18birdies.page.link")) return null;
+    u.protocol="https:"; return u.href; }catch(e){ return null; }
+}
 function readProfile(){
-  const p=S.profile; p.name=$("pName").value.trim(); p.age=$("pAge").value; p.hcp=$("pHcp").value; p.town=$("pTown").value.trim(); p.course=$("pCourse").value.trim(); p.style=$("pStyle").value;
+  const p=S.profile; p.name=$("pName").value.trim(); p.age=$("pAge").value; p.hcp=$("pHcp").value; p.town=$("pTown").value.trim(); p.course=$("pCourse").value.trim(); p.style=$("pStyle").value; p.birdies=$("pBirdies").value.trim();
 }
 $("saveProfile").onclick=()=>{
   readProfile();
   if(!S.profile.name){toast("Add your first name so golfers know who you are.");$("pName").focus();return;}
   if(S.profile.hcp===""){toast("Add your handicap index. Every profile needs one.");$("pHcp").focus();return;}
   const h=Number(S.profile.hcp); if(h<-6||h>54){toast("Handicap index must be between +6.0 and 54.0.");$("pHcp").focus();return;}
+  if(S.profile.birdies){ const b=cleanBirdies(S.profile.birdies); if(!b){toast("That doesn't look like an 18Birdies link. Copy the link from your profile in the 18Birdies app.");$("pBirdies").focus();return;} S.profile.birdies=b; $("pBirdies").value=b; }
   save(); updateLoc(); toast("Profile saved.");
 };
 $("previewProfile").onclick=()=>{readProfile(); openSheet(me(),false);};
